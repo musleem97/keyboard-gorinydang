@@ -37,19 +37,21 @@ class FloatingMicService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
-    // یاساکانی ڕێنووس و خاڵبەندی لە «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦»
+    // یاسا وردەکانی «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦» + فلتەری دەنگ + نەگۆڕینی وشەکان
     private val bookStyleRules = """
-        - Follow "Puxtey Rênûs" (Ministry of Education, 2026) for Central Kurdish (Sorani) orthography and punctuation.
-        - Strictly distinguish Kurdish Unicode letters: ر / ڕ, ل / ڵ, و / ۆ / وو, ی / ێ, ه / ە, ک, گ, چ, پ, ژ, ڤ.
-        - Drop hamza between compound elements when meaning does not change (e.g., ڕۆژاوا, خۆراوا, ماڵاوایی, کاراسانی).
-        - Write long "ی" as a single ی (e.g., کوردی, هەولێری), and keep linking/izafe ی correctly (e.g., ڕۆژی جیهانیی کرێکاران, سپی / سپییە, نووسیی).
-        - Write conjunction و separately (e.g., من و تو, سەر و ماڵ).
-        - Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
-        - Keep demonstrative phrases separate (e.g., ئەم جارە) and compound nouns/infinitives together (e.g., نانخواردن, هەڵگرتن, لەگەڵ).
-        - Prefer formal "دە" over "ئە", and keep conjugated forms of پێ, تێ, لێ separate from their prepositions.
-        - Avoid common errors from the guide: use ڕێکەوتی instead of بەرواری, and prefer توانا/لێهاتوو over بە توانا when appropriate.
-        - Apply proper punctuation spacing (no space before ، . ؟ ! : ; and one space after).
-        - Output ONLY the final transcribed Kurdish text without explanations.
+        CRITICAL TRANSCRIPTION RULES (STRICTLY FOLLOW ALL):
+        1. PRIMARY SPEAKER ONLY: Ignore all background noise and secondary/distant speakers. Transcribe ONLY the loudest, closest main speaker's voice.
+        2. VERBATIM ACCURACY: Do NOT paraphrase, do NOT summarize, and do NOT replace the speaker's words with "more formal" synonyms. Keep the EXACT words spoken (including spoken colloquial words, just spell them accurately using Kurdish Unicode).
+        3. KURDISH UNICODE ALPHABET: Strictly distinguish (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک, گ, چ, پ, ژ, ڤ). Never use Arabic هـ for vowel ە, and never use ك/ي.
+        4. HAMZA IN COMPOUNDS: Drop hamza when meaning doesn't change (e.g., ڕۆژاوا not ڕۆژئاوا, خۆراوا, ماڵاوایی, کاراسانی).
+        5. LONG ی vs DOUBLE یی: Write long "ی" with a single ی (e.g., کوردی, هەولێری, تیر, شیرینی). Use double یی for linking/izafe after words ending in ی (e.g., ڕۆژی جیهانیی کرێکاران, ڕۆژی جیهانیی ژنان) and for یی + ە (سپی -> سپییە, چییە, نییە, کوردییە). Use یی for past tense verbs (نووسیی, پرسیی, دزیی, کڕیی, گۆڕیی).
+        6. CONJUNCTION و: Always write و separately (e.g., من و تۆ, سەر و ماڵ, کوڕ و کچ).
+        7. KEEP ت: Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
+        8. DEMONSTRATIVES & COMPOUNDS: Keep demonstratives separate (ئەم جارە, ئەم خوارە). Write compound nouns/infinitives together (نانخواردن, فڕێدان, هەڵگرتن, لەگەڵ, لەژێر, لەسەر, مارماسی, دووشەممە, سێشەممە).
+        9. PREPOSITIONS پێ / تێ / لێ: Write infinitives together (پێدان, تێگەیشتن, لێدان), but keep conjugated verbs separate (پێی دەڵێم, تێ دەگەم, لێی کرد).
+        10. NUMBERS: Write compound numbers separately (بیست و یەک, سێ و پێنج, دوو سەد, یەک هەزار).
+        11. PUNCTUATION: Add natural Kurdish punctuation (، . ؟ ! : ؛). No space before punctuation, exactly one space after.
+        12. OUTPUT ONLY the final transcribed Kurdish text. No notes, no explanations.
     """.trimIndent()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -154,8 +156,9 @@ class FloatingMicService : Service() {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioSamplingRate(44100)
-                setAudioEncodingBitRate(128000)
+                // باشترین ڕێکخستن بۆ خێرایی ناردن و ڕوونی دەنگ بۆ AI
+                setAudioSamplingRate(16000)
+                setAudioEncodingBitRate(48000)
                 setOutputFile(audioFile?.absolutePath)
                 prepare()
                 start()
