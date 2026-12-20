@@ -1,6 +1,8 @@
+
 package com.musleem.dangnws
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -25,12 +27,38 @@ class DangnwsAccessibilityService : AccessibilityService() {
         instance = null
     }
 
-    fun insertTextIntoFocusedField(text: String): Boolean {
+    fun insertTextIntoFocusedField(newText: String): Boolean {
         val root = rootInActiveWindow ?: return false
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+
+        // هێنانی نووسینی ئێستای ناو خانەکە بۆ ئەوەی نەسڕێتەوە
+        val currentText = focused.text?.toString() ?: ""
+        val isHint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focused.isShowingHintText
+        } else {
+            false
         }
-        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+
+        val finalText = if (currentText.isBlank() || isHint) {
+            newText.trim()
+        } else {
+            "${currentText.trimEnd()} ${newText.trim()}"
+        }
+
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, finalText)
+        }
+        val setResult = focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        if (setResult) {
+            val selArgs = Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, finalText.length)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, finalText.length)
+            }
+            focused.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+            return true
+        }
+
+        return focused.performAction(AccessibilityNodeInfo.ACTION_FOCUS) &&
+            focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }
