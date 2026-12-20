@@ -1,0 +1,40 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Circle/Rounded Square -->
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  
+  <!-- Subtle Outer Glow Ring -->
+  <circle cx="256" cy="230" r="150" fill="none" stroke="url(#accent)" stroke-width="6" opacity="0.25"/>
+  
+  <!-- Sound Waves (Left & Right) -->
+  <rect x="92" y="195" width="16" height="70" rx="8" fill="url(#accent)" opacity="0.7"/>
+  <rect x="128" y="160" width="16" height="140" rx="8" fill="url(#accent)" opacity="0.9"/>
+  <rect x="368" y="160" width="16" height="140" rx="8" fill="url(#accent)" opacity="0.9"/>
+  <rect x="404" y="195" width="16" height="70" rx="8" fill="url(#accent)" opacity="0.7"/>
+  
+  <!-- Microphone Body -->
+  <rect x="206" y="110" width="100" height="175" rx="50" fill="url(#accent)"/>
+  <!-- Mic Grille Lines -->
+  <line x1="226" y1="160" x2="286" y2="160" stroke="#0f172a" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+  <line x1="226" y1="190" x2="286" y2="190" stroke="#0f172a" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+  <line x1="226" y1="220" x2="286" y2="220" stroke="#0f172a" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+  
+  <!-- Mic Stand Arc -->
+  <path d="M168 235 A88 88 0 0 0 344 235" fill="none" stroke="#f8fafc" stroke-width="18" stroke-linecap="round"/>
+  <line x1="256" y1="323" x2="256" y2="365" stroke="#f8fafc" stroke-width="18" stroke-linecap="round"/>
+  
+  <!-- Writing Lines (Representing Text Output) -->
+  <rect x="150" y="388" width="140" height="18" rx="9" fill="#10b981"/>
+  <rect x="306" y="388" width="56" height="18" rx="9" fill="#2dd4bf" opacity="0.8"/>
+  <rect x="180" y="422" width="152" height="14" rx="7" fill="#f8fafc" opacity="0.4"/>
+</svg>
