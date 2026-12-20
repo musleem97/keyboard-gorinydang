@@ -1,19 +1,16 @@
 package com.musleem.dangnws
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,67 +20,45 @@ class MainActivity : AppCompatActivity() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(64, 64, 64, 64)
-            setBackgroundColor(0xFF0F172A.toInt())
+            setPadding(48, 48, 48, 48)
         }
 
         val title = TextView(this).apply {
-            text = "دەنگنووس\nکیبۆردی دەنگی کوردی سۆرانی"
+            text = "دەنگنووس - مایکی سەرئاوکەوتوو"
             textSize = 22f
             gravity = Gravity.CENTER
-            setTextColor(0xFF10B981.toInt())
             setPadding(0, 0, 0, 48)
         }
 
-        val btnMic = Button(this).apply {
-            text = "١. ڕێگەدان بە مایکرۆفۆن"
-            setBackgroundColor(0xFF1E293B.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(32, 32, 32, 32)
+        val btnOverlay = Button(this).apply {
+            text = "١. هێنانەسەر شاشەی مایکەکە"
             setOnClickListener {
-                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                    Toast.makeText(this@MainActivity, "تکایە مۆڵەتی Display over other apps بدە", Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this@MainActivity, "مایکرۆفۆن ڕێگەپێدراوە!", Toast.LENGTH_SHORT).show()
+                    startService(Intent(this@MainActivity, FloatingMicService::class.java))
+                    Toast.makeText(this@MainActivity, "مایکەکە چالاک کرا!", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
-        val btnEnable = Button(this).apply {
-            text = "٢. چالاککردنی کیبۆردی دەنگنووس"
-            setBackgroundColor(0xFF10B981.toInt())
-            setTextColor(0xFF0F172A.toInt())
-            setPadding(32, 32, 32, 32)
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 32, 0, 0) }
-            layoutParams = params
+        val btnAccessibility = Button(this).apply {
+            text = "٢. چالاککردنی Accessibility"
             setOnClickListener {
-                startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-            }
-        }
-
-        val btnSwitch = Button(this).apply {
-            text = "٣. هەڵبژاردنی کیبۆردی دەنگنووس"
-            setBackgroundColor(0xFF0EA5E9.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(32, 32, 32, 32)
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 32, 0, 0) }
-            layoutParams = params
-            setOnClickListener {
-                val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                imm.showInputMethodPicker()
+                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                startActivity(intent)
+                Toast.makeText(this@MainActivity, "لێرەوە دەنگنووس چالاک بکە", Toast.LENGTH_LONG).show()
             }
         }
 
         layout.addView(title)
-        layout.addView(btnMic)
-        layout.addView(btnEnable)
-        layout.addView(btnSwitch)
+        layout.addView(btnOverlay)
+        layout.addView(btnAccessibility)
         setContentView(layout)
     }
 }
