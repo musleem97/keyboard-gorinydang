@@ -37,6 +37,21 @@ class FloatingMicService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
+    // یاساکانی ڕێنووس و خاڵبەندی لە «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦»
+    private val bookStyleRules = """
+        - Follow "Puxtey Rênûs" (Ministry of Education, 2026) for Central Kurdish (Sorani) orthography and punctuation.
+        - Strictly distinguish Kurdish Unicode letters: ر / ڕ, ل / ڵ, و / ۆ / وو, ی / ێ, ه / ە, ک, گ, چ, پ, ژ, ڤ.
+        - Drop hamza between compound elements when meaning does not change (e.g., ڕۆژاوا, خۆراوا, ماڵاوایی, کاراسانی).
+        - Write long "ی" as a single ی (e.g., کوردی, هەولێری), and keep linking/izafe ی correctly (e.g., ڕۆژی جیهانیی کرێکاران, سپی / سپییە, نووسیی).
+        - Write conjunction و separately (e.g., من و تو, سەر و ماڵ).
+        - Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
+        - Keep demonstrative phrases separate (e.g., ئەم جارە) and compound nouns/infinitives together (e.g., نانخواردن, هەڵگرتن, لەگەڵ).
+        - Prefer formal "دە" over "ئە", and keep conjugated forms of پێ, تێ, لێ separate from their prepositions.
+        - Avoid common errors from the guide: use ڕێکەوتی instead of بەرواری, and prefer توانا/لێهاتوو over بە توانا when appropriate.
+        - Apply proper punctuation spacing (no space before ، . ؟ ! : ; and one space after).
+        - Output ONLY the final transcribed Kurdish text without explanations.
+    """.trimIndent()
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -182,7 +197,8 @@ class FloatingMicService : Service() {
         executor.execute {
             try {
                 val base64Audio = Base64.encodeToString(fileToSend.readBytes(), Base64.NO_WRAP)
-                val transcription = sendToWorker(base64Audio, "audio/mp4")
+                val rawTranscription = sendToWorker(base64Audio, "audio/mp4")
+                val transcription = rawTranscription?.let { cleanKurdishPunctuation(it) }
 
                 mainHandler.post {
                     isProcessing = false
@@ -210,13 +226,16 @@ class FloatingMicService : Service() {
     }
 
     private fun sendToWorker(base64Audio: String, mimeType: String): String? {
+        val systemPrompt = """
+            You are an expert Central Kurdish (Sorani) transcriptionist.
+            Transcribe the audio accurately and apply these reference book rules:
+            $bookStyleRules
+        """.trimIndent()
+
         val systemInstruction = JSONObject().put(
             "parts",
             JSONArray().put(
-                JSONObject().put(
-                    "text",
-                    "You are an expert Central Kurdish (Sorani) transcriptionist. Transcribe the audio accurately into standard Central Kurdish (Sorani) Unicode. Pay attention to ڕ، ڵ، ێ، ۆ، وو، ه، ە. Return ONLY the transcription text."
-                )
+                JSONObject().put("text", systemPrompt)
             )
         )
 
@@ -225,7 +244,7 @@ class FloatingMicService : Service() {
             .put("data", base64Audio)
 
         val userParts = JSONArray()
-            .put(JSONObject().put("text", "تکایە ئەم دەنگە بە کوردی سۆرانی بنووسەرەوە. تەنها دەقەکە بنووسە."))
+            .put(JSONObject().put("text", "تکایە ئەم دەنگە بەپێی ڕێنووس و خاڵبەندیی کتێبی سەرچاوە بە کوردی سۆرانی بنووسەرەوە. تەنها دەقەکە بنووسە."))
             .put(JSONObject().put("inlineData", inlineData))
 
         val contents = JSONArray().put(
@@ -267,6 +286,21 @@ class FloatingMicService : Service() {
         val parts = content.optJSONArray("parts") ?: return null
         if (parts.length() == 0) return null
         return parts.getJSONObject(0).optString("text", "").trim()
+    }
+
+    /**
+     * فلتەرێکی بچووک بۆ ڕێکخستنی بۆشاییەکانی دەوری خاڵبەندی کوردی
+     * و لابردنی بۆشاییە زیادەکان دوای وەرگرتنی دەق لە سێرڤەر.
+     */
+    private fun cleanKurdishPunctuation(input: String): String {
+        var text = input.trim()
+        // لابردنی بۆشایی پێش نیشانەکانی خاڵبەندی (، ، . ؟ ! : ؛)
+        text = text.replace(Regex("\\s+([،,.؟?!:;؛])"), "$1")
+        // دانانی یەک بۆشایی دوای خاڵبەندی ئەگەر نەبوو
+        text = text.replace(Regex("([،,.؟?!:;؛])(?=\\S)"), "$1 ")
+        // گۆڕینی دوو بۆشایی یان زیاتر بۆ یەک بۆشایی
+        text = text.replace(Regex("[ \\t]{2,}"), " ")
+        return text.trim()
     }
 
     private fun showToast(message: String) {
