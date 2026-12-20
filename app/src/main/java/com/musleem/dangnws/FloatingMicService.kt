@@ -1,4 +1,4 @@
-```kotlin
+
 package com.musleem.dangnws
 
 import android.app.Service
@@ -13,7 +13,6 @@ import android.os.Looper
 import android.util.Base64
 import android.view.Gravity
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.Toast
@@ -287,4 +286,3 @@ class FloatingMicService : Service() {
         super.onDestroy()
     }
 }
-```
