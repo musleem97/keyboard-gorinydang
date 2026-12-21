@@ -40,12 +40,13 @@ class FloatingMicService : Service() {
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
     private val bookStyleRules = """
-        TRANSCRIPTION RULES:
-        1. Transcribe ONLY the main speaker's voice clearly and accurately. Do NOT paraphrase or summarize.
-        2. Keep Arabic and foreign words exactly as pronounced, written in Kurdish Unicode letters (e.g., "براءة" pronounced "بەڕائەت" -> write "بەڕائەت", NOT Arabic script).
-        3. Use proper Kurdish Unicode letters: (ر/ڕ), (ل/ڵ), (و/ۆ/وو), (ی/ێ), (ه/ە), (ک، گ، چ، پ، ژ، ڤ).
-        4. Add natural Kurdish punctuation (، . ؟).
-        5. Return ONLY the final Kurdish text with no explanations or quotes.
+        TRANSCRIPTION RULES (HIGH ACCURACY):
+        1. Listen carefully and transcribe EVERY single word spoken by the user in exact Central Kurdish (Sorani). Do NOT skip, shorten, paraphrase, or summarize.
+        2. Write Arabic or foreign loanwords in Kurdish Unicode letters exactly as pronounced by the speaker (e.g., "براءة" pronounced "بەڕائەت" -> write "بەڕائەت", NOT Arabic script).
+        3. Strictly use proper Kurdish Unicode letters and distinguish carefully between:
+           - (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک، گ، چ، پ، ژ، ڤ).
+        4. Add accurate Kurdish punctuation (، . ؟) based on speech pauses and intonation.
+        5. Return ONLY the clean final Kurdish text. No notes, no explanations, no quotation marks.
     """.trimIndent()
 
     override fun onBind(intent: Intent?): IBinder? = null
