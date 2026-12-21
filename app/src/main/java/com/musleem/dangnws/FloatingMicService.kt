@@ -40,13 +40,19 @@ class FloatingMicService : Service() {
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
     private val bookStyleRules = """
-        TRANSCRIPTION RULES (HIGH ACCURACY):
-        1. Listen carefully and transcribe EVERY single word spoken by the user in exact Central Kurdish (Sorani). Do NOT skip, shorten, paraphrase, or summarize.
-        2. Write Arabic or foreign loanwords in Kurdish Unicode letters exactly as pronounced by the speaker (e.g., "براءة" pronounced "بەڕائەت" -> write "بەڕائەت", NOT Arabic script).
-        3. Strictly use proper Kurdish Unicode letters and distinguish carefully between:
-           - (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک، گ، چ، پ، ژ، ڤ).
-        4. Add accurate Kurdish punctuation (، . ؟) based on speech pauses and intonation.
-        5. Return ONLY the clean final Kurdish text. No notes, no explanations, no quotation marks.
+        TRANSCRIPTION RULES (MAXIMUM ACCURACY - CENTRAL KURDISH / SORANI):
+        1. Listen VERY carefully from start to finish and transcribe EVERY SINGLE word spoken. Never skip, summarize, cut off, or hallucinate any words.
+        2. Write strictly in standard Central Kurdish (Sorani) Unicode script.
+        3. Write Arabic or foreign loanwords in Kurdish Unicode letters matching the exact spoken pronunciation (e.g., "براءة" pronounced "بەڕائەت" -> write "بەڕائەت", NOT Arabic script).
+        4. Pay extreme attention to Kurdish letter distinctions:
+           - (ر) light vs (ڕ) heavy rolled
+           - (ل) light vs (ڵ) heavy velarized
+           - (و) short/consonant vs (ۆ) o vs (وو) long u
+           - (ی) vs (ێ)
+           - (ه) consonant h vs (ە) vowel a/e
+           - (ک، گ، چ، پ، ژ، ڤ) instead of Arabic letters (ك، ي، هـ، ة).
+        5. Keep proper Kurdish punctuation (، . ؟) matching natural pauses.
+        6. Output ONLY the final transcribed Kurdish text. No notes, no explanations, no quotes, no English/Arabic commentary.
     """.trimIndent()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -188,7 +194,7 @@ class FloatingMicService : Service() {
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
                 setAudioSamplingRate(16000)
-                setAudioEncodingBitRate(48000)
+                setAudioEncodingBitRate(32000)
                 setOutputFile(file.absolutePath)
                 prepare()
                 start()
@@ -286,11 +292,17 @@ class FloatingMicService : Service() {
         val payload = JSONObject()
             .put("systemInstruction", systemInstruction)
             .put("contents", contents)
+            .put(
+                "generationConfig",
+                JSONObject()
+                    .put("temperature", 0.0)
+                    .put("topP", 0.1)
+            )
 
         val connection = (URL(workerUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 20000
-            readTimeout = 45000
+            connectTimeout = 30000
+            readTimeout = 180000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         }
