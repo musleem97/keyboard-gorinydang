@@ -1,7 +1,9 @@
-
 package com.musleem.dangnws
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
@@ -31,7 +33,9 @@ class DangnwsAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return false
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
 
-        // هێنانی نووسینی ئێستای ناو خانەکە بۆ ئەوەی نەسڕێتەوە
+        val cleanNewText = newText.trim()
+        if (cleanNewText.isEmpty()) return false
+
         val rawText = focused.text?.toString() ?: ""
         val hintText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focused.hintText?.toString() ?: ""
@@ -44,7 +48,6 @@ class DangnwsAccessibilityService : AccessibilityService() {
             false
         }
 
-        // ئەگەر نووسینی ناو خانەکە بەتاڵ بێت یان تەنها وشەی وەک Message بێت، با بیسڕێتەوە و دەقە نوێیەکە بنووسێت
         val isPlaceholder = isHint ||
             rawText.isBlank() ||
             (hintText.isNotBlank() && rawText.trim().equals(hintText.trim(), ignoreCase = true)) ||
@@ -52,26 +55,33 @@ class DangnwsAccessibilityService : AccessibilityService() {
             rawText.trim().equals("پەیام", ignoreCase = true) ||
             rawText.trim().equals("نووسین", ignoreCase = true)
 
-        val finalText = if (isPlaceholder) {
-            newText.trim()
-        } else {
-            "${rawText.trimEnd()} ${newText.trim()}"
-        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val textToPaste = if (isPlaceholder) cleanNewText else " $cleanNewText"
+        val clip = ClipData.newPlainText("dangnws_text", textToPaste)
+        clipboard.setPrimaryClip(clip)
 
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, finalText)
-        }
-        val setResult = focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        if (setResult) {
+        if (isPlaceholder && rawText.isNotBlank()) {
+            val clearArgs = Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
+            }
+            focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, clearArgs)
+        } else if (!isPlaceholder) {
             val selArgs = Bundle().apply {
-                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, finalText.length)
-                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, finalText.length)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, rawText.length)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, rawText.length)
             }
             focused.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+        }
+
+        val pasted = focused.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        if (pasted) {
             return true
         }
 
-        return focused.performAction(AccessibilityNodeInfo.ACTION_FOCUS) &&
-            focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        val finalText = if (isPlaceholder) cleanNewText else "${rawText.trimEnd()} $cleanNewText"
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, finalText)
+        }
+        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }
