@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Base64
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.Toast
@@ -23,6 +24,7 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import kotlin.math.abs
 
 class FloatingMicService : Service() {
 
@@ -37,7 +39,6 @@ class FloatingMicService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
-    // یاسا سادە و ڕوونەکان بۆ کەمکردنەوەی هەڵە و قبوڵکردنی وشەی عەرەبی بە ڕێنووسی کوردی
     private val bookStyleRules = """
         TRANSCRIPTION RULES:
         1. Transcribe ONLY the main speaker's voice clearly and accurately. Do NOT paraphrase or summarize.
@@ -53,11 +54,15 @@ class FloatingMicService : Service() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop * 2
+
         val button = ImageButton(this).apply {
             setImageResource(android.R.drawable.ic_btn_speak_now)
             setBackgroundResource(android.R.drawable.toast_frame)
             setColorFilter(Color.parseColor("#10B981"))
             alpha = 0.96f
+            isClickable = true
+            isFocusable = false
         }
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -68,10 +73,10 @@ class FloatingMicService : Service() {
         }
 
         val params = WindowManager.LayoutParams(
-            160,
-            160,
+            165,
+            165,
             layoutFlag,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -84,30 +89,43 @@ class FloatingMicService : Service() {
         var initialTouchX = 0f
         var initialTouchY = 0f
         var moved = false
+        var downTime = 0L
 
-        button.setOnTouchListener { _, event ->
-            when (event.action) {
+        button.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
                     initialY = params.y
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
                     moved = false
+                    downTime = System.currentTimeMillis()
+                    view.alpha = 0.75f
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - initialTouchX).toInt()
                     val dy = (event.rawY - initialTouchY).toInt()
-                    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) moved = true
-                    params.x = initialX + dx
-                    params.y = initialY + dy
-                    windowManager?.updateViewLayout(button, params)
+                    if (abs(dx) > touchSlop || abs(dy) > touchSlop) {
+                        moved = true
+                        params.x = initialX + dx
+                        params.y = initialY + dy
+                        try {
+                            windowManager?.updateViewLayout(button, params)
+                        } catch (_: Exception) {}
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) {
+                    view.alpha = 0.96f
+                    val clickDuration = System.currentTimeMillis() - downTime
+                    if (!moved || clickDuration < 220) {
                         handleMicClick()
                     }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.alpha = 0.96f
                     true
                 }
                 else -> false
@@ -137,9 +155,28 @@ class FloatingMicService : Service() {
         }
     }
 
-    private fun startRecording() {
+    private fun releaseRecorderSafely() {
         try {
-            audioFile = File(cacheDir, "dangnws_voice.m4a")
+            mediaRecorder?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            mediaRecorder?.reset()
+        } catch (_: Exception) {
+        }
+        try {
+            mediaRecorder?.release()
+        } catch (_: Exception) {
+        }
+        mediaRecorder = null
+    }
+
+    private fun startRecording() {
+        releaseRecorderSafely()
+        try {
+            val file = File(cacheDir, "dangnws_voice_${System.currentTimeMillis()}.m4a")
+            audioFile = file
+
             mediaRecorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(this)
             } else {
@@ -149,10 +186,9 @@ class FloatingMicService : Service() {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                // ڕێکخستنی جێگیر کە لەسەر هەموو مۆبایلێک بێ کێشە کار دەکات
                 setAudioSamplingRate(16000)
                 setAudioEncodingBitRate(48000)
-                setOutputFile(audioFile?.absolutePath)
+                setOutputFile(file.absolutePath)
                 prepare()
                 start()
             }
@@ -161,9 +197,11 @@ class FloatingMicService : Service() {
             bubbleButton?.setColorFilter(Color.RED)
             showToast("قسە بکە... دووبارە کلیک بکە بۆ وەستان")
         } catch (e: Exception) {
+            releaseRecorderSafely()
             isRecording = false
+            isProcessing = false
             bubbleButton?.setColorFilter(Color.parseColor("#10B981"))
-            showToast("کێشەی مایکرۆفۆن: مۆڵەتی RECORD_AUDIO بدە")
+            showToast("کێشەی مایکرۆفۆن: مۆڵەتی مایکرۆفۆن بپشکنە")
         }
     }
 
@@ -172,19 +210,13 @@ class FloatingMicService : Service() {
         isProcessing = true
         bubbleButton?.setColorFilter(Color.parseColor("#F59E0B"))
 
-        try {
-            mediaRecorder?.stop()
-        } catch (_: Exception) {
-        } finally {
-            mediaRecorder?.release()
-            mediaRecorder = null
-        }
+        releaseRecorderSafely()
 
         val fileToSend = audioFile
-        if (fileToSend == null || !fileToSend.exists() || fileToSend.length() == 0L) {
+        if (fileToSend == null || !fileToSend.exists() || fileToSend.length() < 500L) {
             isProcessing = false
             bubbleButton?.setColorFilter(Color.parseColor("#10B981"))
-            showToast("هیچ دەنگێک تۆمار نەکرا")
+            showToast("هیچ دەنگێک تۆمار نەکرا، دووبارە قسە بکە")
             return
         }
 
@@ -193,13 +225,11 @@ class FloatingMicService : Service() {
         executor.execute {
             try {
                 val base64Audio = Base64.encodeToString(fileToSend.readBytes(), Base64.NO_WRAP)
+                fileToSend.delete()
                 val rawTranscription = sendToWorker(base64Audio, "audio/mp4")
                 val transcription = rawTranscription?.let { cleanKurdishPunctuation(it) }
 
                 mainHandler.post {
-                    isProcessing = false
-                    bubbleButton?.setColorFilter(Color.parseColor("#10B981"))
-
                     if (transcription.isNullOrBlank()) {
                         showToast("هیچ قسەیەک نەبیسترا")
                     } else {
@@ -213,9 +243,12 @@ class FloatingMicService : Service() {
                 }
             } catch (e: Exception) {
                 mainHandler.post {
+                    showToast("هەڵە لە پەیوەندی، دووبارە هەوڵ بدەرەوە")
+                }
+            } finally {
+                mainHandler.post {
                     isProcessing = false
                     bubbleButton?.setColorFilter(Color.parseColor("#10B981"))
-                    showToast("هەڵە لە پەیوەندی: ${e.message ?: "Worker"}")
                 }
             }
         }
@@ -255,8 +288,8 @@ class FloatingMicService : Service() {
 
         val connection = (URL(workerUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 30000
-            readTimeout = 60000
+            connectTimeout = 20000
+            readTimeout = 45000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         }
@@ -299,12 +332,13 @@ class FloatingMicService : Service() {
     }
 
     override fun onDestroy() {
-        try {
-            mediaRecorder?.release()
-        } catch (_: Exception) {
-        }
+        releaseRecorderSafely()
         executor.shutdownNow()
-        bubbleButton?.let { windowManager?.removeView(it) }
+        bubbleButton?.let {
+            try {
+                windowManager?.removeView(it)
+            } catch (_: Exception) {}
+        }
         bubbleButton = null
         super.onDestroy()
     }
