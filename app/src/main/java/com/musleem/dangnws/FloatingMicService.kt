@@ -37,30 +37,14 @@ class FloatingMicService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
-    // یاسا وردەکانی «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦» + قبوڵکردنی وشەی عەرەبی بە ڕێنووسی کوردی + کوالێتی بەرزی دەنگ
+    // یاسا سادە و ڕوونەکان بۆ کەمکردنەوەی هەڵە و قبوڵکردنی وشەی عەرەبی بە ڕێنووسی کوردی
     private val bookStyleRules = """
-        CRITICAL TRANSCRIPTION RULES (STRICTLY FOLLOW ALL):
-        1. PRIMARY SPEAKER ONLY: Ignore all background noise and secondary/distant speakers. Transcribe ONLY the loudest, closest main speaker's voice.
-        2. HIGH-ACCURACY VERBATIM TRANSCRIPTION: Listen VERY carefully to every syllable and word. Do NOT paraphrase, do NOT summarize, and do NOT guess or replace words with different synonyms. Keep the EXACT spoken words.
-        3. ARABIC & LOANWORDS IN KURDISH PHONETIC SPELLING (VERY IMPORTANT):
-           - When the speaker uses Arabic or foreign words, ACCEPT them and transcribe them EXACTLY as pronounced by the speaker, using Kurdish Unicode letters (Kurdish phonetic orthography).
-           - NEVER write them in Arabic script or convert them to pure Arabic spelling.
-           - Examples:
-             * Arabic "براءة" pronounced as "بەڕائەت" -> write "بەڕائەت" (NOT "براءة" or "برائە").
-             * Arabic "إن شاء الله" pronounced as "ئینشائەڵڵا" -> write "ئینشائەڵڵا".
-             * Arabic "موضوع" pronounced as "مەوزوع" -> write "مەوزوع".
-             * Arabic "تقريباً" pronounced as "تەقریبەن" -> write "تەقریبەن".
-             * Arabic "صراحة" pronounced as "سەراحەتەن" or "سەراحەت" -> write exactly as spoken.
-        4. KURDISH UNICODE ALPHABET: Strictly distinguish (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک, گ, چ, پ, ژ, ڤ). Never use Arabic هـ for vowel ە, and never use ك/ي.
-        5. HAMZA IN COMPOUNDS: Drop hamza when meaning doesn't change (e.g., ڕۆژاوا not ڕۆژئاوا, خۆراوا, ماڵاوایی, کاراسانی).
-        6. LONG ی vs DOUBLE یی: Write long "ی" with a single ی (e.g., کوردی, هەولێری, تیر, شیرینی). Use double یی for linking/izafe after words ending in ی (e.g., ڕۆژی جیهانیی کرێکاران, ڕۆژی جیهانیی ژنان) and for یی + ە (سپی -> سپییە, چییە, نییە, کوردییە). Use یی for past tense verbs (نووسیی, پرسیی, دزیی, کڕیی, گۆڕیی).
-        7. CONJUNCTION و: Always write و separately (e.g., من و تۆ, سەر و ماڵ, کوڕ و کچ).
-        8. KEEP ت: Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
-        9. DEMONSTRATIVES & COMPOUNDS: Keep demonstratives separate (ئەم جارە, ئەم خوارە). Write compound nouns/infinitives together (نانخواردن, فڕێدان, هەڵگرتن, لەگەڵ, لەژێر, لەسەر, مارماسی, دووشەممە, سێشەممە).
-        10. PREPOSITIONS پێ / تێ / لێ: Write infinitives together (پێدان, تێگەیشتن, لێدان), but keep conjugated verbs separate (پێی دەڵێم, تێ دەگەم, لێی کرد).
-        11. NUMBERS: Write compound numbers separately (بیست و یەک, سێ و پێنج, دوو سەد, یەک هەزار).
-        12. PUNCTUATION: Add natural Kurdish punctuation (، . ؟ ! : ؛). No space before punctuation, exactly one space after.
-        13. OUTPUT ONLY the final transcribed Kurdish text. No notes, no explanations, no quotes.
+        TRANSCRIPTION RULES:
+        1. Transcribe ONLY the main speaker's voice clearly and accurately. Do NOT paraphrase or summarize.
+        2. Keep Arabic and foreign words exactly as pronounced, written in Kurdish Unicode letters (e.g., "براءة" pronounced "بەڕائەت" -> write "بەڕائەت", NOT Arabic script).
+        3. Use proper Kurdish Unicode letters: (ر/ڕ), (ل/ڵ), (و/ۆ/وو), (ی/ێ), (ه/ە), (ک، گ، چ، پ، ژ، ڤ).
+        4. Add natural Kurdish punctuation (، . ؟).
+        5. Return ONLY the final Kurdish text with no explanations or quotes.
     """.trimIndent()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -165,9 +149,9 @@ class FloatingMicService : Service() {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                // کوالێتی بەرز بۆ ڕوونی تەواوی پیت و وشەکان لەلایەن AIـەوە
-                setAudioSamplingRate(44100)
-                setAudioEncodingBitRate(96000)
+                // ڕێکخستنی جێگیر کە لەسەر هەموو مۆبایلێک بێ کێشە کار دەکات
+                setAudioSamplingRate(16000)
+                setAudioEncodingBitRate(48000)
                 setOutputFile(audioFile?.absolutePath)
                 prepare()
                 start()
