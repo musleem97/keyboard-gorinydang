@@ -37,21 +37,30 @@ class FloatingMicService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val workerUrl = "https://autumn-rain-437a.zadybooks.workers.dev"
 
-    // یاسا وردەکانی «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦» + فلتەری دەنگ + نەگۆڕینی وشەکان
+    // یاسا وردەکانی «پوختەی ڕێنووس - وەزارەتی پەروەردە ٢٠٢٦» + قبوڵکردنی وشەی عەرەبی بە ڕێنووسی کوردی + کوالێتی بەرزی دەنگ
     private val bookStyleRules = """
         CRITICAL TRANSCRIPTION RULES (STRICTLY FOLLOW ALL):
         1. PRIMARY SPEAKER ONLY: Ignore all background noise and secondary/distant speakers. Transcribe ONLY the loudest, closest main speaker's voice.
-        2. VERBATIM ACCURACY: Do NOT paraphrase, do NOT summarize, and do NOT replace the speaker's words with "more formal" synonyms. Keep the EXACT words spoken (including spoken colloquial words, just spell them accurately using Kurdish Unicode).
-        3. KURDISH UNICODE ALPHABET: Strictly distinguish (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک, گ, چ, پ, ژ, ڤ). Never use Arabic هـ for vowel ە, and never use ك/ي.
-        4. HAMZA IN COMPOUNDS: Drop hamza when meaning doesn't change (e.g., ڕۆژاوا not ڕۆژئاوا, خۆراوا, ماڵاوایی, کاراسانی).
-        5. LONG ی vs DOUBLE یی: Write long "ی" with a single ی (e.g., کوردی, هەولێری, تیر, شیرینی). Use double یی for linking/izafe after words ending in ی (e.g., ڕۆژی جیهانیی کرێکاران, ڕۆژی جیهانیی ژنان) and for یی + ە (سپی -> سپییە, چییە, نییە, کوردییە). Use یی for past tense verbs (نووسیی, پرسیی, دزیی, کڕیی, گۆڕیی).
-        6. CONJUNCTION و: Always write و separately (e.g., من و تۆ, سەر و ماڵ, کوڕ و کچ).
-        7. KEEP ت: Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
-        8. DEMONSTRATIVES & COMPOUNDS: Keep demonstratives separate (ئەم جارە, ئەم خوارە). Write compound nouns/infinitives together (نانخواردن, فڕێدان, هەڵگرتن, لەگەڵ, لەژێر, لەسەر, مارماسی, دووشەممە, سێشەممە).
-        9. PREPOSITIONS پێ / تێ / لێ: Write infinitives together (پێدان, تێگەیشتن, لێدان), but keep conjugated verbs separate (پێی دەڵێم, تێ دەگەم, لێی کرد).
-        10. NUMBERS: Write compound numbers separately (بیست و یەک, سێ و پێنج, دوو سەد, یەک هەزار).
-        11. PUNCTUATION: Add natural Kurdish punctuation (، . ؟ ! : ؛). No space before punctuation, exactly one space after.
-        12. OUTPUT ONLY the final transcribed Kurdish text. No notes, no explanations.
+        2. HIGH-ACCURACY VERBATIM TRANSCRIPTION: Listen VERY carefully to every syllable and word. Do NOT paraphrase, do NOT summarize, and do NOT guess or replace words with different synonyms. Keep the EXACT spoken words.
+        3. ARABIC & LOANWORDS IN KURDISH PHONETIC SPELLING (VERY IMPORTANT):
+           - When the speaker uses Arabic or foreign words, ACCEPT them and transcribe them EXACTLY as pronounced by the speaker, using Kurdish Unicode letters (Kurdish phonetic orthography).
+           - NEVER write them in Arabic script or convert them to pure Arabic spelling.
+           - Examples:
+             * Arabic "براءة" pronounced as "بەڕائەت" -> write "بەڕائەت" (NOT "براءة" or "برائە").
+             * Arabic "إن شاء الله" pronounced as "ئینشائەڵڵا" -> write "ئینشائەڵڵا".
+             * Arabic "موضوع" pronounced as "مەوزوع" -> write "مەوزوع".
+             * Arabic "تقريباً" pronounced as "تەقریبەن" -> write "تەقریبەن".
+             * Arabic "صراحة" pronounced as "سەراحەتەن" or "سەراحەت" -> write exactly as spoken.
+        4. KURDISH UNICODE ALPHABET: Strictly distinguish (ر / ڕ), (ل / ڵ), (و / ۆ / وو), (ی / ێ), (ه / ە), (ک, گ, چ, پ, ژ, ڤ). Never use Arabic هـ for vowel ە, and never use ك/ي.
+        5. HAMZA IN COMPOUNDS: Drop hamza when meaning doesn't change (e.g., ڕۆژاوا not ڕۆژئاوا, خۆراوا, ماڵاوایی, کاراسانی).
+        6. LONG ی vs DOUBLE یی: Write long "ی" with a single ی (e.g., کوردی, هەولێری, تیر, شیرینی). Use double یی for linking/izafe after words ending in ی (e.g., ڕۆژی جیهانیی کرێکاران, ڕۆژی جیهانیی ژنان) and for یی + ە (سپی -> سپییە, چییە, نییە, کوردییە). Use یی for past tense verbs (نووسیی, پرسیی, دزیی, کڕیی, گۆڕیی).
+        7. CONJUNCTION و: Always write و separately (e.g., من و تۆ, سەر و ماڵ, کوڕ و کچ).
+        8. KEEP ت: Keep ت in words like ماستاوچی, دەستەسەر, دەستاودەست.
+        9. DEMONSTRATIVES & COMPOUNDS: Keep demonstratives separate (ئەم جارە, ئەم خوارە). Write compound nouns/infinitives together (نانخواردن, فڕێدان, هەڵگرتن, لەگەڵ, لەژێر, لەسەر, مارماسی, دووشەممە, سێشەممە).
+        10. PREPOSITIONS پێ / تێ / لێ: Write infinitives together (پێدان, تێگەیشتن, لێدان), but keep conjugated verbs separate (پێی دەڵێم, تێ دەگەم, لێی کرد).
+        11. NUMBERS: Write compound numbers separately (بیست و یەک, سێ و پێنج, دوو سەد, یەک هەزار).
+        12. PUNCTUATION: Add natural Kurdish punctuation (، . ؟ ! : ؛). No space before punctuation, exactly one space after.
+        13. OUTPUT ONLY the final transcribed Kurdish text. No notes, no explanations, no quotes.
     """.trimIndent()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -156,9 +165,9 @@ class FloatingMicService : Service() {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                // باشترین ڕێکخستن بۆ خێرایی ناردن و ڕوونی دەنگ بۆ AI
-                setAudioSamplingRate(16000)
-                setAudioEncodingBitRate(48000)
+                // کوالێتی بەرز بۆ ڕوونی تەواوی پیت و وشەکان لەلایەن AIـەوە
+                setAudioSamplingRate(44100)
+                setAudioEncodingBitRate(96000)
                 setOutputFile(audioFile?.absolutePath)
                 prepare()
                 start()
@@ -247,7 +256,7 @@ class FloatingMicService : Service() {
             .put("data", base64Audio)
 
         val userParts = JSONArray()
-            .put(JSONObject().put("text", "تکایە ئەم دەنگە بەپێی ڕێنووس و خاڵبەندیی کتێبی سەرچاوە بە کوردی سۆرانی بنووسەرەوە. تەنها دەقەکە بنووسە."))
+            .put(JSONObject().put("text", "تکایە ئەم دەنگە بە وردییەکی زۆر بەرز و ڕێک وەک دەربڕینی قسەکەر بنووسەرەوە. ئەگەر وشەی عەرەبی تێدا بوو، قبوڵی بکە و بە ڕێنووسی کوردی وەک دەربڕینەکە بینووسە (بۆ نموونە بەڕائەت). تەنها دەقەکە بنووسە."))
             .put(JSONObject().put("inlineData", inlineData))
 
         val contents = JSONArray().put(
@@ -291,17 +300,10 @@ class FloatingMicService : Service() {
         return parts.getJSONObject(0).optString("text", "").trim()
     }
 
-    /**
-     * فلتەرێکی بچووک بۆ ڕێکخستنی بۆشاییەکانی دەوری خاڵبەندی کوردی
-     * و لابردنی بۆشاییە زیادەکان دوای وەرگرتنی دەق لە سێرڤەر.
-     */
     private fun cleanKurdishPunctuation(input: String): String {
         var text = input.trim()
-        // لابردنی بۆشایی پێش نیشانەکانی خاڵبەندی (، ، . ؟ ! : ؛)
         text = text.replace(Regex("\\s+([،,.؟?!:;؛])"), "$1")
-        // دانانی یەک بۆشایی دوای خاڵبەندی ئەگەر نەبوو
         text = text.replace(Regex("([،,.؟?!:;؛])(?=\\S)"), "$1 ")
-        // گۆڕینی دوو بۆشایی یان زیاتر بۆ یەک بۆشایی
         text = text.replace(Regex("[ \\t]{2,}"), " ")
         return text.trim()
     }
