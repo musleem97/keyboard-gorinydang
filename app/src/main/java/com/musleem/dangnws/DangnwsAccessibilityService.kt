@@ -32,17 +32,30 @@ class DangnwsAccessibilityService : AccessibilityService() {
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
 
         // هێنانی نووسینی ئێستای ناو خانەکە بۆ ئەوەی نەسڕێتەوە
-        val currentText = focused.text?.toString() ?: ""
+        val rawText = focused.text?.toString() ?: ""
+        val hintText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focused.hintText?.toString() ?: ""
+        } else {
+            ""
+        }
         val isHint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focused.isShowingHintText
         } else {
             false
         }
 
-        val finalText = if (currentText.isBlank() || isHint) {
+        // ئەگەر نووسینی ناو خانەکە بەتاڵ بێت یان تەنها وشەی وەک Message بێت، با بیسڕێتەوە و دەقە نوێیەکە بنووسێت
+        val isPlaceholder = isHint ||
+            rawText.isBlank() ||
+            (hintText.isNotBlank() && rawText.trim().equals(hintText.trim(), ignoreCase = true)) ||
+            rawText.trim().equals("Message", ignoreCase = true) ||
+            rawText.trim().equals("پەیام", ignoreCase = true) ||
+            rawText.trim().equals("نووسین", ignoreCase = true)
+
+        val finalText = if (isPlaceholder) {
             newText.trim()
         } else {
-            "${currentText.trimEnd()} ${newText.trim()}"
+            "${rawText.trimEnd()} ${newText.trim()}"
         }
 
         val args = Bundle().apply {
